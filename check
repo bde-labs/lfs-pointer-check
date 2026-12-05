@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+python3 -B -m unittest discover -s tests -v
+expect() {
+  local expected="$1" actual=0
+  shift
+  python3 -B -m lfs_pointer_check "$@" >/dev/null || actual=$?
+  if [[ "$actual" != "$expected" ]]; then
+    printf 'Expected exit %s, got %s for %s\n' "$expected" "$actual" "$*" >&2
+    exit 1
+  fi
+}
+expect 0 pointer samples/valid.pointer
+expect 0 pointer --strict samples/valid.pointer
+expect 0 pointer samples/noncanonical.pointer
+expect 2 pointer --strict samples/noncanonical.pointer
+expect 1 pointer samples/bad.pointer
+expect 0 batch-request samples/valid-request.json
+expect 0 batch-response --request samples/valid-request.json samples/valid-response.json
